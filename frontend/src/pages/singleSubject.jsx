@@ -95,22 +95,35 @@ const SingleSubject = () => {
           {loading ? (
             <div className="empty-state"><div className="empty-title">Loading units…</div></div>
           ) : filteredUnits.length > 0 ? (
-            <div className="subjects-grid-full">
+            <div className="subjects-grid-full populated-card-grid">
               {filteredUnits.map((unit, index) => {
                 const title = typeof unit === 'string' ? unit : unit.name || unit.title || `Unit ${index + 1}`
                 const description = typeof unit === 'string' ? '' : unit.description
                 return (
-                  <div className="subj-card" key={unit.id || unit._id || `${title}-${index}`} onClick={() => {
-                    const params = new URLSearchParams({
-                      semester: subject?.semester || '',
-                      subject: subject?.name || '',
-                      unit: title,
-                    })
-                    navigate(`/unit?${params.toString()}`)
-                  }}>
-                    <div className="text-3xl">{title}</div>
-                    {description && <div className="subj-card-code">{description}</div>}
-                  </div>
+                  <button
+                    type="button"
+                    className="populated-unit-card"
+                    key={unit.id || unit._id || `${title}-${index}`}
+                    onClick={() => {
+                      const params = new URLSearchParams({
+                        semester: subject?.semester || '',
+                        subject: subject?.name || '',
+                        unit: title,
+                      })
+                      navigate(`/unit?${params.toString()}`)
+                    }}
+                  >
+                    <span className="populated-unit-topline">
+                      <span className="populated-unit-index">UNIT {String(index + 1).padStart(2, '0')}</span>
+                      <span className="populated-unit-symbol" aria-hidden="true">↗</span>
+                    </span>
+                    <span className="populated-unit-title">{title}</span>
+                    {description && <span className="populated-unit-description">{description}</span>}
+                    <span className="populated-unit-footer">
+                      <span>View unit</span>
+                      <span aria-hidden="true">→</span>
+                    </span>
+                  </button>
                 )
               })}
             </div>

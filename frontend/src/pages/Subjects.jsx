@@ -16,33 +16,45 @@ const fileTypeMeta = {
 }
 
 /* ── Sub-components ─────────────────────────────────────── */
-function SubjectCard({ subject, onOpen }) {
-  const navigate=useNavigate();
-
+function SubjectCard({ subject }) {
+  const navigate = useNavigate()
+  const unitCount = Array.isArray(subject.units) ? subject.units.length : 0
 
   return (
-    <div className="subj-card flex flex-col justify-center items-center " >
+    <div className="subj-card populated-subject-card">
+      <div className="populated-subject-top">
+        <span className="populated-subject-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M4.75 5.5A2.25 2.25 0 0 1 7 3.25h12.25v16.5H7a2.25 2.25 0 0 0-2.25 2.25V5.5Z" />
+            <path d="M4.75 20.25A2.25 2.25 0 0 1 7 18h12.25M8.5 7.5h7M8.5 11h7" />
+          </svg>
+        </span>
+        <span className="populated-subject-semester">
+          {subject.semester || 'Semester not set'}
+        </span>
+      </div>
 
-    
+      <div className="populated-subject-copy">
+        <span className="populated-subject-eyebrow">SUBJECT WORKSPACE</span>
+        <h2 className="populated-subject-title">{subject.name}</h2>
+      </div>
 
-      {/* Title */}
-      <div className=" text-3xl ">{subject.name}</div>
-      <div className="subj-card-code">{subject.semester}</div>
-
-     
-     
-
- 
-
-      {/* Open button */}
-      <motion.div
-      whileHover={{ scale: 1.05 }}
-      whileTap={{ scale: 0.95 }}
-      className="rounded-sm bg-blue-600" 
-      onClick={() =>navigate(`/subjects/${subject.name}`)} 
-      style={{ padding: '8px 12px' }} >
-        Open Subject →
-      </motion.div>
+      <div className="populated-subject-footer">
+        <span className="populated-subject-units">
+          <strong>{unitCount}</strong>
+          {unitCount === 1 ? ' unit' : ' units'}
+        </span>
+        <motion.button
+          type="button"
+          whileHover={{ scale: 1.05 }}
+          whileTap={{ scale: 0.95 }}
+          className="populated-subject-open"
+          onClick={() => navigate(`/subjects/${subject.name}`)}
+        >
+          Open subject
+          <span aria-hidden="true">→</span>
+        </motion.button>
+      </div>
     </div>
   )
 }
@@ -123,7 +135,6 @@ const Subjects = () => {
   const [filter, setFilter] = useState('All')
   const [search, setSearch] = useState('')
   const [showAddModal, setShowAddModal] = useState(false)
-  const [selectedSubject, setSelectedSubject] = useState(null)
   const user= useSelector((state)=> state.auth.user);
   const [allSubjects, setAllSubjects] = useState([]);
   const [subjectsError, setSubjectsError] = useState(null)
@@ -231,9 +242,9 @@ const Subjects = () => {
           </div>
 
           {/* Subject grid */}
-          <div className="subjects-grid-full">
+          <div className={`subjects-grid-full ${filtered.length ? 'populated-card-grid' : ''}`}>
             {filtered.map(s => (
-              <SubjectCard key={s.id} subject={s} onOpen={setSelectedSubject} />
+              <SubjectCard key={s.id} subject={s} />
             ))}
             <AddSubjectCard onAdd={() => setShowAddModal(true)} />
           </div>

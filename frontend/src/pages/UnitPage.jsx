@@ -228,51 +228,25 @@ const UnitPage = () => {
               </div>
             </div>
           ) : filteredFiles.length > 0 ? (
-            <div className="subjects-grid-full">
+            <div className="subjects-grid-full populated-card-grid">
               {filteredFiles.map((file) => {
                 const isPdf = file.type === 'application/pdf'
                 const isImage = file.type?.startsWith('image/')
                 const previewUrl = previewUrls[file.id]
 
                 return (
-                  <div className="subj-card"  key={file.id}>
+                  <div className="subj-card populated-material-card" key={file.id}>
                     <div className="subj-card-header">
-                      <div
-                        className="subj-card-icon"
-                        style={{
-                          background: '#eef2ff',
-                          color: '#4f46e5',
-                          fontSize: 22,
-                        }}
-                      >
+                      <div className="subj-card-icon material-type-icon">
                         {getFileIcon(file.type)}
                       </div>
-
-                      <span
-                        className="subj-status-pill"
-                        style={{
-                          background: '#eef2ff',
-                          color: '#4f46e5',
-                        }}
-                      >
+                      <span className="subj-status-pill material-type-pill">
                         {file.type || 'File'}
                       </span>
                     </div>
 
                     {/* PDF and image previews */}
-                    <div
-                      className="file-preview"
-                      style={{
-                        height: 150,
-                        overflow: 'hidden',
-                        borderRadius: 8,
-                        background: '#f3f4f6',
-                        marginTop: 10,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}
-                    >
+                    <div className="file-preview populated-material-preview">
                       {previewUrl && isPdf ? (
                         <iframe
                           src={previewUrl}
@@ -308,38 +282,35 @@ const UnitPage = () => {
                     </div>
 
                     <div
-                      className="subj-card-name"
+                      className="subj-card-name populated-material-name"
                       title={file.name}
                     >
                       {file.name}
                     </div>
 
-                    <div className="subj-card-code">
+                    <div className="subj-card-code populated-material-size">
                       {formatFileSize(file?.size)}
                     </div>
 
                     {previewUrl && (
-                      <div className=" flex gap-x-0.5 mt-2">
+                      <div className="material-card-actions">
                         <motion.button
-                        whileClick={{ scale: 0.95 }}
-                        className="subj-delete-btn bg-red-400 text-white p-1 rounded-lg"
-                        type="button"
-                        disabled={deletingLid === file.lid}
-                        onClick={() => handleDeleteFile(file)}
+                          whileClick={{ scale: 0.95 }}
+                          className="material-delete-btn"
+                          type="button"
+                          disabled={deletingLid === file.lid}
+                          onClick={() => handleDeleteFile(file)}
                         >
                           {deletingLid === file.lid ? 'Deleting…' : 'Delete file'}
                         </motion.button>
-                        <button onClick={() => {
-                          const viewerPath = getViewerPath(file)
-                          if (viewerPath) window.open(viewerPath, '_blank', 'noopener,noreferrer')
-                          else openFile(file)
-                        }}
-                          className="subj-open-btn"
-                          style={{
-                            background: '#eef2ff',
-                            color: '#4f46e5',
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const viewerPath = getViewerPath(file)
+                            if (viewerPath) window.open(viewerPath, '_blank', 'noopener,noreferrer')
+                            else openFile(file)
                           }}
-
+                          className="material-open-btn"
                         >
                           Open file
                         </button>
