@@ -5,6 +5,7 @@ import { createBrowserRouter, RouterProvider } from 'react-router-dom'
 
 import { store } from './stores/store.js'
 import Home from './pages/Home.jsx'
+import Login from './pages/Login.jsx'
 import Library from './pages/Library.jsx'
 import Subjects from './pages/Subjects.jsx'
 import AuthenticateLayout from './components/AuthenticateLayout.jsx'
@@ -34,7 +35,7 @@ const router = createBrowserRouter([
       { path: 'revision',  element: <Revision /> },
       {path:"subjects/:name" ,element:<SingleSubject/>},
       {path:"unit" ,element:<Unitpage/>},
-      { path: 'login',     element: <div /> },
+      { path: 'login',     element: <Login /> },
       { path: 'pdf/:lid',     element: <PDFPage /> },
       { path: 'docx/:lid',    element: <DOCXPage /> },
       { path: 'pptx/:lid',    element: <PPTXPage /> },
