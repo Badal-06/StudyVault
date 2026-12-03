@@ -15,6 +15,16 @@ const authCookieOptions = {
 	path: "/",
 };
 
+export const getGoogleClientConfig = (_req, res) => {
+	const clientId = process.env.GOOGLE_CLIENT_ID;
+	if (!clientId) {
+		console.error("GOOGLE_CLIENT_ID is not configured");
+		return res.status(500).json({ message: "Google sign-in is not configured on the server" });
+	}
+
+	return res.json({ clientId });
+};
+
 export const getGoogleAccessToken = async (req, res) => {
 	const { code } = req.body;
 

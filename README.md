@@ -310,16 +310,12 @@ GOOGLE_REDIRECT_URI=http://localhost:8080
 GOOGLE_CLIENT_ID=your-google-client-id
 GOOGLE_CLIENT_SECRET=your-google-client-secret
 
-VITE_CLIENT_ID=your-google-client-id
-
 JWT_SECRET=replace-with-a-long-random-secret
 
 GEMINI_API_KEY=your-gemini-api-key
 
 RAG_PROVIDER_MODE=studyVault
 ```
-
-> `VITE_CLIENT_ID` should use the same Google OAuth Client ID as `GOOGLE_CLIENT_ID`.
 
 ## 3. Configure Google OAuth
 
@@ -476,7 +472,6 @@ Create `frontend/.env` using `frontend/.env.example`.
 Example:
 
 ```env
-VITE_CLIENT_ID=your-google-client-id
 VITE_API_URL=http://localhost:3000/api
 VITE_RAG_PROVIDER_MODE=studyVault
 ```
@@ -514,7 +509,6 @@ http://localhost:5173
 
 | Variable | Description |
 |---|---|
-| `VITE_CLIENT_ID` | Google OAuth Client ID |
 | `VITE_API_URL` | Backend API base URL |
 | `VITE_RAG_PROVIDER_MODE` | Frontend AI provider mode |
 

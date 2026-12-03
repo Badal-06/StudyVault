@@ -49,17 +49,37 @@ const GoogleLogin = () => {
 }
 
 const GoogleLoginPage = () => {
-  const clientId = import.meta.env.VITE_CLIENT_ID
+  const [clientId, setClientId] = useState('')
+  const [configError, setConfigError] = useState('')
+
+  useEffect(() => {
+    let active = true
+
+    AuthService.getGoogleClientId()
+      .then((configuredClientId) => {
+        if (typeof configuredClientId !== 'string' || !configuredClientId.trim()) {
+          throw new Error('The backend did not return a Google OAuth client ID.')
+        }
+        if (active) setClientId(configuredClientId)
+      })
+      .catch((error) => {
+        if (active) {
+          setConfigError(error.response?.data?.message || error.message || 'Unable to load Google sign-in configuration.')
+        }
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
 
   if (!clientId) {
-    return <p role="alert">Google sign-in is not configured. Set VITE_CLIENT_ID in the frontend deployment environment and redeploy.</p>
+    return configError
+      ? <p role="alert">{configError}</p>
+      : <p role="status">Loading Google sign-in...</p>
   }
 
-  return (
-    <GoogleOAuthProvider clientId={clientId}>
-      <GoogleLogin />
-    </GoogleOAuthProvider>
-  )
+  return <GoogleOAuthProvider clientId={clientId}><GoogleLogin /></GoogleOAuthProvider>
 }
 
 export default GoogleLoginPage
