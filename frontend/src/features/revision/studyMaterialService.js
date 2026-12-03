@@ -125,15 +125,9 @@ export const indexStudyMaterials = async ({ userId, accessToken, folderId, onPro
 
     for (let offset = 0; offset < textChunks.length; offset += EMBEDDING_BATCH_SIZE) {
       const batch = textChunks.slice(offset, offset + EMBEDDING_BATCH_SIZE)
-<<<<<<< HEAD
-      const embeddingTexts = batch.map((chunk) =>
-        `title: ${document.name} | ${document.location || 'Study material'}\ntext: ${chunk}`)
-      const embeddings = await aiClient.createEmbeddings(embeddingTexts, 'RETRIEVAL_DOCUMENT')
-=======
       const embeddingTexts = batch.map(({ text, page }) =>
         `title: ${document.name} | ${document.location || 'Study material'}${page ? ` | Page ${page}` : ''}\ntext: ${text}`)
-      const embeddings = await getEmbeddingBatch(embeddingTexts, 'RETRIEVAL_DOCUMENT')
->>>>>>> a5c055b (Adding Memory to chats)
+      const embeddings = await aiClient.createEmbeddings(embeddingTexts, 'RETRIEVAL_DOCUMENT')
 
       batch.forEach(({ text, page }, index) => {
         chunksToSave.push({
