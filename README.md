@@ -50,7 +50,7 @@ With local-first storage, Google Drive integration, document viewers, and a Retr
 ### 🏠 Home — Dashboard
 
 <p align="center">
-  <img src="docs/screenshots/home.png" alt="StudyVault Home Dashboard" width="95%">
+  <img src="assets/home.png" alt="StudyVault Home Dashboard" width="95%">
 </p>
 
 Overview of your academic workspace, including subjects, recent files, reading activity, and quick access to study tools.
@@ -60,7 +60,7 @@ Overview of your academic workspace, including subjects, recent files, reading a
 ### 📚 Library
 
 <p align="center">
-  <img src="docs/screenshots/library.png" alt="StudyVault Library" width="95%">
+  <img src="assets/library.png" alt="StudyVault Library" width="95%">
 </p>
 
 Browse, organize, and access your academic resources from a centralized library.
@@ -70,7 +70,7 @@ Browse, organize, and access your academic resources from a centralized library.
 ### 📖 Subjects
 
 <p align="center">
-  <img src="docs/screenshots/subjects.png" alt="StudyVault Subjects" width="95%">
+  <img src="assets/subjects.png" alt="StudyVault Subjects" width="95%">
 </p>
 
 Organize study material using a structured academic hierarchy of semesters, subjects, and units.
@@ -80,7 +80,7 @@ Organize study material using a structured academic hierarchy of semesters, subj
 ### 🤖 RAG Doubt Solver
 
 <p align="center">
-  <img src="docs/screenshots/rag-doubt-solver.png" alt="StudyVault RAG Doubt Solver" width="95%">
+  <img src="assets/rag.png" alt="StudyVault RAG Doubt Solver" width="95%">
 </p>
 
 Ask questions about your study material and receive contextual AI-generated answers using relevant document information.
@@ -90,7 +90,7 @@ Ask questions about your study material and receive contextual AI-generated answ
 ### 💾 Storage & Sync
 
 <p align="center">
-  <img src="docs/screenshots/storage-sync.png" alt="StudyVault Storage and Sync" width="95%">
+  <img src="assets/setting.png" alt="StudyVault Storage and Sync" width="95%">
 </p>
 
 Manage local storage, cloud integration, synchronization settings, vault backup and restore, and AI provider configuration.
