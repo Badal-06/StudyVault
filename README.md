@@ -291,7 +291,7 @@ flowchart TD
 ## 1. Clone the Repository
 
 ```bash
-git clone https://github.com/Nevid-786/StudyVault.git
+git clone https://github.com/Badal-06/StudyVault
 cd StudyVault
 ```
 
@@ -413,7 +413,7 @@ Docker is the recommended way to run the complete application. You can also run 
 ## 1. Clone the Repository
 
 ```bash
-git clone https://github.com/Nevid-786/StudyVault.git
+git clone https://github.com/Badal-06/StudyVault
 cd StudyVault
 ```
 
