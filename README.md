@@ -90,7 +90,7 @@ Ask questions about your study material and receive contextual AI-generated answ
 ### 💾 Storage & Sync
 
 <p align="center">
-  <img src="assets/setting.png" alt="StudyVault Storage and Sync" width="95%">
+  <img src="assets/Setting.png" alt="StudyVault Storage and Sync" width="95%">
 </p>
 
 Manage local storage, cloud integration, synchronization settings, vault backup and restore, and AI provider configuration.
