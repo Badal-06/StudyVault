@@ -147,6 +147,13 @@ body {
   color: var(--color-text-secondary);
 }
 
+.sidebar-storage-error {
+  margin-top: 6px;
+  color: #be123c;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
 .sidebar-storage-bar {
   height: 5px;
   background: var(--color-muted);
