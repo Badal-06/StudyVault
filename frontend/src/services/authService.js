@@ -19,13 +19,7 @@ class AuthService {
     }
 
 	static async logout() {
-		try {
-			await fetch('/api/auth/logout', { method: 'POST' });
-		} finally {
-			if (typeof localStorage !== 'undefined') {
-				localStorage.removeItem('token');
-			}
-		}
+		await api.post('/google/logout');
 	}
 }
 
