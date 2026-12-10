@@ -1,4 +1,4 @@
-import { useState,useEffect } from 'react'
+import { useCallback, useState, useEffect } from 'react'
 import SideBar from '../components/SideBar'
 import TopBar from '../components/TopBar'
 import { useSelector } from 'react-redux'
@@ -69,21 +69,24 @@ function AddSubjectCard({ onAdd }) {
   )
 }
 
-function AddSubjectModal({ onClose }) {
+function AddSubjectModal({ onClose, onCreated }) {
   const [name, setName] = useState('')
-  const [code, setCode] = useState('')
   const [semester, setSemester] = useState('Semester 5')
-  const handleCreate= async ()=>{
-    console.log("create subject clicked",name,code,semester)
-    try{
-      // Call the service to add the subject
-      await SubjectService.addSubject(semester,name);
-      onClose(); // Close the modal after adding
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  const handleCreate = async () => {
+    setSaving(true)
+    setError('')
+    try {
+      await SubjectService.addSubject(semester, name)
+      await onCreated()
+      onClose()
+    } catch (createError) {
+      console.error('Error adding subject:', createError)
+      setError(createError instanceof Error ? createError.message : 'Unable to add subject.')
+    } finally {
+      setSaving(false)
     }
-    catch(err){
-      console.error("Error adding subject:", err);
-    }
-
   }
 
   return (
@@ -97,7 +100,7 @@ function AddSubjectModal({ onClose }) {
         <div className="modal-body">
           <div className="form-group">
             <label className="form-label">Subject Name</label>
-            <input className="form-input" placeholder="e.g. Applied Thermodynamics" value={name} onChange={e => setName(e.target.value)} />
+            <input className="form-input" placeholder="e.g. Applied Thermodynamics" value={name} onChange={e => setName(e.target.value)} required />
           </div>
           <div className="form-row">
            
@@ -105,7 +108,7 @@ function AddSubjectModal({ onClose }) {
               <label className="form-label">Semester</label>
               <select className="form-input" value={semester} onChange={e => setSemester(e.target.value)}>
                 {[1,2,3,4,5,6,7].map(s => (
-                  <option key={s}>{s}</option>
+                  <option key={s} value={`Semester ${s}`}>Semester {s}</option>
                 ))}
               </select>
             </div>
@@ -123,7 +126,10 @@ function AddSubjectModal({ onClose }) {
 
         <div className="modal-footer">
           <button className="btn-ghost" onClick={onClose}>Cancel</button>
-          <button className="btn-primary" onClick={handleCreate}>Create Subject</button>
+          <button className="btn-primary" onClick={handleCreate} disabled={!name.trim() || saving}>
+            {saving ? 'Creating...' : 'Create Subject'}
+          </button>
+          {error && <p role="alert">{error}</p>}
         </div>
       </div>
     </div>
@@ -140,24 +146,24 @@ const Subjects = () => {
   const [subjectsError, setSubjectsError] = useState(null)
   const [islogged,setIslogged]=useState(false);
 
-  const getSubjects=async()=>{
-    try{
-      const subjects= await SubjectService.getAllSubjects();
+  const getSubjects = useCallback(async () => {
+    try {
+      const subjects = await SubjectService.getAllSubjects()
       if (!Array.isArray(subjects)) {
         throw new TypeError('Subject storage returned an invalid result')
       }
-      console.log("Subjects fetched:", subjects);
-      setAllSubjects(subjects);
+      setAllSubjects(subjects)
       setSubjectsError(null)
-    }
-    catch(err){
-      console.error("Error fetching subjects:", err);
+    } catch (err) {
+      console.error("Error fetching subjects:", err)
       setSubjectsError(err instanceof Error ? err.message : 'Unable to load subjects')
     }
-  }
-  useEffect(()=>{
-    getSubjects();
-  },[])
+  }, [])
+  useEffect(() => {
+    getSubjects()
+    window.addEventListener('focus', getSubjects)
+    return () => window.removeEventListener('focus', getSubjects)
+  }, [getSubjects])
   useEffect(()=>{
   
     if(user){
@@ -260,7 +266,12 @@ const Subjects = () => {
       </div>
 
       {/* Modals */}
-      {showAddModal && <AddSubjectModal onClose={() => setShowAddModal(false)} />}
+      {showAddModal && (
+        <AddSubjectModal
+          onClose={() => setShowAddModal(false)}
+          onCreated={getSubjects}
+        />
+      )}
 
       <button className="fab" onClick={() => setShowAddModal(true)}>+</button>
 

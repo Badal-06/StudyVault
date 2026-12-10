@@ -1,41 +1,54 @@
 
 
-import IndexDB from "../config/indexdb.js";
+import IndexDB, { DATABASE_VERSION } from "../config/indexdb.js";
 
 export default class SubjectService extends IndexDB {
 
     static async addSubject(semester, name) {
-        try {
-            const req = indexedDB.open("studyVault", 1);
-            const payload = {
-                semester, name: name,
-                units: [
-                ],
-            }
-            req.onsuccess = (e) => {
+        const subjectName = typeof name === "string" ? name.trim() : "";
+        if (!subjectName) throw new TypeError("Subject name is required");
+
+        return new Promise((resolve, reject) => {
+            const req = indexedDB.open("studyVault", DATABASE_VERSION);
+            req.onerror = () => reject(req.error || new Error("Unable to open the study vault"));
+            req.onsuccess = () => {
                 const db = req.result;
-                const tx = db.transaction("subject", "readwrite");
-                const store = tx.objectStore("subject");
-                const res = store.add(payload);
+                let tx;
 
-                res.onsuccess = () => {
-                    console.log(res.result)
+                try {
+                    tx = db.transaction("subject", "readwrite");
+                } catch (error) {
+                    db.close();
+                    reject(error);
+                    return;
                 }
-            }
-            req.onerror = (e) => {
-                console.error("Error opening database:", req.error);
-            }
-        } catch (error) {
-            console.log(error);
 
-        }
+                const payload = {
+                    semester,
+                    name: subjectName,
+                    units: [],
+                };
+                const addRequest = tx.objectStore("subject").add(payload);
+                let subjectId;
 
+                addRequest.onsuccess = () => {
+                    subjectId = addRequest.result;
+                };
+                addRequest.onerror = () => reject(addRequest.error || new Error("Unable to add subject"));
+                tx.oncomplete = () => {
+                    db.close();
+                    resolve({ ...payload, id: subjectId });
+                };
+                tx.onerror = () => reject(tx.error || new Error("Unable to add subject"));
+                tx.onabort = () => reject(tx.error || new Error("Subject creation was aborted"));
+            };
+        });
     }
 
 
     static async deleteSubject(subjectname) {
         return new Promise((resolve, reject) => {
-            const req = indexedDB.open("studyVault", 1);
+            const req = indexedDB.open("studyVault", DATABASE_VERSION);
 
             req.onerror = () => reject(req.error);
             req.onsuccess = () => {
@@ -76,7 +89,7 @@ export default class SubjectService extends IndexDB {
 
     static async deleteUnit(subjectname, number) {
         return new Promise((resolve, reject) => {
-            const req = indexedDB.open("studyVault", 1);
+            const req = indexedDB.open("studyVault", DATABASE_VERSION);
 
             req.onerror = () => reject(req.error);
             req.onsuccess = () => {
@@ -111,7 +124,7 @@ export default class SubjectService extends IndexDB {
                                 await this.deleteFile(file);
                             }
 
-                            const updateReq = indexedDB.open("studyVault", 1);
+                            const updateReq = indexedDB.open("studyVault", DATABASE_VERSION);
                             updateReq.onerror = () => reject(updateReq.error);
                             updateReq.onsuccess = () => {
                                 const updateDb = updateReq.result;
@@ -157,108 +170,92 @@ export default class SubjectService extends IndexDB {
     }
 
     static async addUnit(subjectname, title, number) {
-        console.log("adding unit:", subjectname, title, number)
-        try {
-            const req = indexedDB.open("studyVault", 1);
-            let result;
-            req.onsuccess = (e) => {
-                const db = req.result;
-                const tx = db.transaction("subject", "readwrite");
-                const store = tx.objectStore("subject");
-                const res = store.index("by_name").get(subjectname);
-                res.onsuccess = () => {
-                    const subject = res.result;
-                    console.log("subject found:", subject)
-                    const payload = {
-                        title: title,
-                        number: number,
-                    }
-                    if (subject) {
-                        subject.units.push(payload);
-                        const updateReq = store.put(subject)
-                        updateReq.onsuccess = () => {
-                            result = updateReq.result;
-                            console.log("unit added")
-                        }
-                        updateReq.onerror = () => console.log(updateReq.error);
-                    }
-                }
-                res.onerror = () => console.log(res.error);
-
-
-            }
-            req.onerror = () => console.log(req.error);
-            return result;
-        } catch (error) {
-            console.log(error)
-
+        const subjectName = typeof subjectname === "string" ? subjectname.trim() : "";
+        const unitTitle = typeof title === "string" ? title.trim() : "";
+        if (!subjectName || !unitTitle || !Number.isFinite(number)) {
+            throw new TypeError("Subject, unit title, and a valid unit number are required");
         }
 
+        return new Promise((resolve, reject) => {
+            const req = indexedDB.open("studyVault", DATABASE_VERSION);
+            req.onerror = () => reject(req.error || new Error("Unable to open the study vault"));
+            req.onsuccess = () => {
+                const db = req.result;
+                let tx;
+
+                try {
+                    tx = db.transaction("subject", "readwrite");
+                } catch (error) {
+                    db.close();
+                    reject(error);
+                    return;
+                }
+
+                const store = tx.objectStore("subject");
+                const subjectRequest = store.index("by_name").get(subjectName);
+                let updatedSubject = null;
+
+                subjectRequest.onsuccess = () => {
+                    const subject = subjectRequest.result;
+                    if (!subject) return;
+
+                    updatedSubject = {
+                        ...subject,
+                        units: [...(Array.isArray(subject.units) ? subject.units : []), {
+                            title: unitTitle,
+                            number,
+                        }],
+                    };
+                    const updateRequest = store.put(updatedSubject);
+                    updateRequest.onerror = () => reject(updateRequest.error || new Error("Unable to add unit"));
+                };
+                subjectRequest.onerror = () => reject(subjectRequest.error || new Error("Unable to find subject"));
+                tx.oncomplete = () => {
+                    db.close();
+                    if (updatedSubject) resolve(updatedSubject);
+                    else reject(new Error(`Subject "${subjectName}" not found`));
+                };
+                tx.onerror = () => reject(tx.error || new Error("Unable to add unit"));
+                tx.onabort = () => reject(tx.error || new Error("Unit creation was aborted"));
+            };
+        });
     }
     static async createSubAndUnitSync(dfiles) {
-        const subjectsFromDownload = dfiles.map((file) => file.appProperties);
-        const AllsubjectsFromlocal = await this.getAllSubjects();
-        const semestersFromlocal = new Set(AllsubjectsFromlocal.map((subject) => subject.semester));
-        const unitsFromlocal = AllsubjectsFromlocal.flatMap((subject) => [...subject.units]);
-        const subjectsFromlocal = AllsubjectsFromlocal.map((subject) => subject.name);
+        const records = (Array.isArray(dfiles) ? dfiles : [])
+            .map((file) => file.appProperties)
+            .filter((record) => record?.subject && record?.unit);
+        const uniqueRecords = [...new Map(
+            records.map((record) => [
+                `${record.semester}|${record.subject}|${record.unit}`,
+                record,
+            ]),
+        ).values()];
+        const subjects = await this.getAllSubjects();
 
-        // console.log("Semesters from local:", semestersFromlocal);
-        // console.log("Units from local:", unitsFromlocal);
-        // console.log("Subjects from local:", subjectsFromlocal);
-
-
-        const subjectstoCreate = subjectsFromDownload.filter((file) => {
-            const subjectName = file.subject;
-            return !subjectsFromlocal.some((subject) => subject.name === subjectName);
-        });
-        // console.table(subjectstoCreate)
-        const uniqueRecords = [
-            ...new Map(
-                subjectstoCreate.map(obj => [
-                    `${obj.semester}|${obj.subject}|${obj.unit}`,
-                    obj
-                ])
-            ).values()
-        ];
-
-        uniqueRecords.forEach((record) => {
-            const { semester, subject, unit } = record;
-            if (!unitsFromlocal.some((u) => u.title === unit)) {
-                if (!subjectsFromlocal.includes(subject)) {
-                    // console.log("Adding subject:", semester, subject)
-                    
-                    this.addSubject(semester, subject);
-                    subjectsFromlocal.push(subject);
-                    // console.log("new subjectsfromlocal:", subjectsFromlocal)
-
-                }
-                this.addUnit(subject, unit, Number(unit));
-                unitsFromlocal.push({ number: Number(unit), title: unit });
+        for (const record of uniqueRecords) {
+            let subject = subjects.find((item) => item.name === record.subject);
+            if (!subject) {
+                subject = await this.addSubject(record.semester, record.subject);
+                subjects.push(subject);
             }
 
-           
-        });
-
-        const req = indexedDB.open("studyVault", 1);
-        req.onerror = () => reject(req.error);
-        req.onsuccess = async () => {
-            const db = req.result;
-            let tx;
-            try {
-
-            } catch (error) {
-                db.close();
-                reject(error);
-                return;
+            const unitTitle = String(record.unit);
+            const unitNumber = Number(record.unit);
+            const subjectUnits = Array.isArray(subject.units) ? subject.units : [];
+            if (!subjectUnits.some((unit) => unit.title === unitTitle || unit.number === unitNumber)) {
+                const updatedSubject = await this.addUnit(subject.name, unitTitle, unitNumber);
+                subject.units = updatedSubject.units;
             }
         }
+
+        return subjects
     }
 
 
 
     static async getAllSubjects() {
         return new Promise((resolve, reject) => {
-            const req = indexedDB.open("studyVault", 1);
+            const req = indexedDB.open("studyVault", DATABASE_VERSION);
 
             req.onerror = () => reject(req.error);
             req.onsuccess = () => {

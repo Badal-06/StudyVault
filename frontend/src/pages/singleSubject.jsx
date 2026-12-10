@@ -17,6 +17,7 @@ const SingleSubject = () => {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null);
     const [isOpen, setIsOpen] = useState(false);
+    const [refreshKey, setRefreshKey] = useState(0)
 
   useEffect(() => {
     setIsLogged(Boolean(user))
@@ -51,7 +52,13 @@ const SingleSubject = () => {
 
     loadSubject()
     return () => { isCurrent = false }
-  }, [name])
+  }, [name, refreshKey])
+
+  useEffect(() => {
+    const refreshOnFocus = () => setRefreshKey((current) => current + 1)
+    window.addEventListener('focus', refreshOnFocus)
+    return () => window.removeEventListener('focus', refreshOnFocus)
+  }, [])
 
   const filteredUnits = units.filter((unit, index) => {
     const title = typeof unit === 'string' ? unit : unit.name || unit.title || `Unit ${index + 1}`
@@ -140,7 +147,12 @@ const SingleSubject = () => {
           )}
         </div>
       </div>
-            <AddUnit isOpen={isOpen} setIsOpen={setIsOpen} name={name} />
+            <AddUnit
+              isOpen={isOpen}
+              setIsOpen={setIsOpen}
+              name={name}
+              onAdded={() => setRefreshKey((current) => current + 1)}
+            />
     </div>
   )
 }
