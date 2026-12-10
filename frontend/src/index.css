@@ -1321,6 +1321,42 @@ body {
   font-weight: 750;
 }
 
+.subject-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.subject-delete-button,
+.unit-delete-button {
+  border: 1px solid #fecdd3;
+  border-radius: 10px;
+  background: #fff1f2;
+  color: #be123c;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  transition: background 0.18s, border-color 0.18s;
+}
+
+.subject-delete-button {
+  min-height: 40px;
+  padding: 0 12px;
+}
+
+.subject-delete-button:hover:not(:disabled),
+.unit-delete-button:hover:not(:disabled) {
+  border-color: #fda4af;
+  background: #ffe4e6;
+}
+
+.subject-delete-button:disabled,
+.unit-delete-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
 .populated-subject-open {
   display: inline-flex;
   min-height: 40px;
@@ -1347,6 +1383,8 @@ body {
 
 .populated-subject-open:focus-visible,
 .populated-unit-card:focus-visible,
+.subject-delete-button:focus-visible,
+.unit-delete-button:focus-visible,
 .material-card-actions button:focus-visible {
   outline: 3px solid rgba(99, 102, 241, 0.35);
   outline-offset: 3px;
@@ -1370,6 +1408,18 @@ body {
   font: inherit;
   text-align: left;
   transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
+}
+
+.unit-card-wrapper {
+  position: relative;
+}
+
+.unit-delete-button {
+  position: absolute;
+  top: 21px;
+  right: 21px;
+  min-height: 34px;
+  padding: 0 10px;
 }
 
 .populated-unit-card:hover {

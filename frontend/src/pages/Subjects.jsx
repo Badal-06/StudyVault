@@ -16,7 +16,7 @@ const fileTypeMeta = {
 }
 
 /* ── Sub-components ─────────────────────────────────────── */
-function SubjectCard({ subject }) {
+function SubjectCard({ subject, onDelete, deleting }) {
   const navigate = useNavigate()
   const unitCount = Array.isArray(subject.units) ? subject.units.length : 0
 
@@ -44,16 +44,26 @@ function SubjectCard({ subject }) {
           <strong>{unitCount}</strong>
           {unitCount === 1 ? ' unit' : ' units'}
         </span>
-        <motion.button
-          type="button"
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
-          className="populated-subject-open"
-          onClick={() => navigate(`/subjects/${subject.name}`)}
-        >
-          Open subject
-          <span aria-hidden="true">→</span>
-        </motion.button>
+        <div className="subject-card-actions">
+          <button
+            type="button"
+            className="subject-delete-button"
+            disabled={deleting}
+            onClick={() => onDelete(subject)}
+          >
+            {deleting ? 'Deleting…' : 'Delete'}
+          </button>
+          <motion.button
+            type="button"
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+            className="populated-subject-open"
+            onClick={() => navigate(`/subjects/${encodeURIComponent(subject.name)}`)}
+          >
+            Open subject
+            <span aria-hidden="true">→</span>
+          </motion.button>
+        </div>
       </div>
     </div>
   )
@@ -144,6 +154,8 @@ const Subjects = () => {
   const user= useSelector((state)=> state.auth.user);
   const [allSubjects, setAllSubjects] = useState([]);
   const [subjectsError, setSubjectsError] = useState(null)
+  const [deleteError, setDeleteError] = useState('')
+  const [deletingSubjectId, setDeletingSubjectId] = useState(null)
   const [islogged,setIslogged]=useState(false);
 
   const getSubjects = useCallback(async () => {
@@ -159,6 +171,27 @@ const Subjects = () => {
       setSubjectsError(err instanceof Error ? err.message : 'Unable to load subjects')
     }
   }, [])
+  const handleDeleteSubject = useCallback(async (subject) => {
+    const unitCount = Array.isArray(subject.units) ? subject.units.length : 0
+    const confirmation = window.confirm(
+      `Delete "${subject.name}" and its ${unitCount} ${unitCount === 1 ? 'unit' : 'units'}? `
+      + 'Local files attached to this subject will also be deleted. Google Drive copies will remain.',
+    )
+    if (!confirmation) return
+
+    setDeleteError('')
+    setDeletingSubjectId(subject.id)
+    try {
+      await SubjectService.deleteSubject(subject)
+      await getSubjects()
+    } catch (error) {
+      console.error('Unable to delete subject:', error)
+      setDeleteError(error instanceof Error ? error.message : 'Unable to delete subject.')
+    } finally {
+      setDeletingSubjectId(null)
+    }
+  }, [getSubjects])
+
   useEffect(() => {
     getSubjects()
     window.addEventListener('focus', getSubjects)
@@ -204,6 +237,11 @@ const Subjects = () => {
               + Add Subject
             </button>
           </div>
+          {deleteError && (
+            <p role="alert" className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+              {deleteError}
+            </p>
+          )}
 
           {/* Search + Filter bar */}
           <div className="subj-toolbar">
@@ -250,7 +288,12 @@ const Subjects = () => {
           {/* Subject grid */}
           <div className={`subjects-grid-full ${filtered.length ? 'populated-card-grid' : ''}`}>
             {filtered.map(s => (
-              <SubjectCard key={s.id} subject={s} />
+              <SubjectCard
+                key={s.id}
+                subject={s}
+                onDelete={handleDeleteSubject}
+                deleting={deletingSubjectId === s.id}
+              />
             ))}
             <AddSubjectCard onAdd={() => setShowAddModal(true)} />
           </div>

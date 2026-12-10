@@ -46,124 +46,147 @@ export default class SubjectService extends IndexDB {
     }
 
 
-    static async deleteSubject(subjectname) {
+    static async deleteSubject(subject) {
+        if (!subject || typeof subject !== "object" || subject.id == null) {
+            throw new TypeError("A saved subject is required");
+        }
+
         return new Promise((resolve, reject) => {
             const req = indexedDB.open("studyVault", DATABASE_VERSION);
-
-            req.onerror = () => reject(req.error);
+            req.onerror = () => reject(req.error || new Error("Unable to open the study vault"));
             req.onsuccess = () => {
                 const db = req.result;
                 let tx;
 
                 try {
-                    tx = db.transaction("subject", "readwrite");
+                    tx = db.transaction(["subject", "files"], "readwrite");
                 } catch (error) {
                     db.close();
                     reject(error);
                     return;
                 }
 
-                const store = tx.objectStore("subject");
-                const getReq = store.index("by_name").getKey(subjectname);
+                const subjectStore = tx.objectStore("subject");
+                const fileStore = tx.objectStore("files");
+                const subjectRequest = subjectStore.get(subject.id);
                 let deleted = false;
 
-                getReq.onsuccess = () => {
-                    if (getReq.result !== undefined) {
+                subjectRequest.onsuccess = () => {
+                    const storedSubject = subjectRequest.result;
+                    if (!storedSubject) return;
+
+                    const filesRequest = fileStore.getAll();
+                    filesRequest.onsuccess = () => {
+                        filesRequest.result
+                            .filter((file) => (
+                                String(file.subject ?? '') === String(storedSubject.name)
+                                && String(file.semester ?? '') === String(storedSubject.semester ?? '')
+                            ))
+                            .forEach((file) => fileStore.delete(file.id));
+                        subjectStore.delete(storedSubject.id);
                         deleted = true;
-                        store.delete(getReq.result);
-                    }
+                    };
                 };
-                getReq.onerror = () => reject(getReq.error);
+                subjectRequest.onerror = () => reject(subjectRequest.error || new Error("Unable to find subject"));
                 tx.oncomplete = () => {
                     db.close();
                     if (deleted) resolve(true);
-                    else reject(new Error(`Subject "${subjectname}" not found`));
+                    else reject(new Error(`Subject "${subject.name}" not found`));
+                };
+                tx.onerror = () => {
+                    const error = tx.error || new Error("Unable to delete subject and its local files");
+                    db.close();
+                    reject(error);
                 };
                 tx.onabort = () => {
+                    const error = tx.error || new Error("Subject deletion was aborted");
                     db.close();
-                    reject(tx.error);
+                    reject(error);
                 };
             };
         });
     }
 
-    static async deleteUnit(subjectname, number) {
+    static async deleteUnit(subjectId, unitIndex) {
+        if (subjectId == null || !Number.isInteger(unitIndex) || unitIndex < 0) {
+            throw new TypeError("A saved subject and unit are required");
+        }
+
         return new Promise((resolve, reject) => {
             const req = indexedDB.open("studyVault", DATABASE_VERSION);
-
-            req.onerror = () => reject(req.error);
+            req.onerror = () => reject(req.error || new Error("Unable to open the study vault"));
             req.onsuccess = () => {
                 const db = req.result;
-                const tx = db.transaction("subject", "readonly");
-                const store = tx.objectStore("subject");
-                const res = store.index("by_name").get(subjectname);
+                let tx;
 
-                res.onsuccess = () => {
-                    const subject = res.result;
+                try {
+                    tx = db.transaction(["subject", "files"], "readwrite");
+                } catch (error) {
+                    db.close();
+                    reject(error);
+                    return;
+                }
+
+                const subjectStore = tx.objectStore("subject");
+                const fileStore = tx.objectStore("files");
+                const subjectRequest = subjectStore.get(subjectId);
+                let deleted = false;
+                let missingError = null;
+
+                subjectRequest.onsuccess = () => {
+                    const subject = subjectRequest.result;
+                    const units = Array.isArray(subject?.units) ? subject.units : [];
+                    const unit = units[unitIndex];
                     if (!subject) {
-                        db.close();
-                        reject(new Error(`Subject "${subjectname}" not found`));
+                        missingError = new Error("Subject not found");
+                        return;
+                    }
+                    if (unit === undefined) {
+                        missingError = new Error("Unit not found");
                         return;
                     }
 
-                    const unit = subject.units.find((item) => item.number === number);
-                    if (!unit) {
-                        db.close();
-                        reject(new Error(`Unit "${number}" not found`));
-                        return;
-                    }
-
-                    const files = Array.isArray(unit.files)
-                        ? unit.files
-                        : unit.file ? [unit.file] : [];
-
-                    tx.oncomplete = async () => {
-                        db.close();
-                        try {
-                            for (const file of files) {
-                                await this.deleteFile(file);
-                            }
-
-                            const updateReq = indexedDB.open("studyVault", DATABASE_VERSION);
-                            updateReq.onerror = () => reject(updateReq.error);
-                            updateReq.onsuccess = () => {
-                                const updateDb = updateReq.result;
-                                const updateTx = updateDb.transaction("subject", "readwrite");
-                                const updateStore = updateTx.objectStore("subject");
-                                const subjectReq = updateStore.index("by_name").get(subjectname);
-
-                                subjectReq.onsuccess = () => {
-                                    const currentSubject = subjectReq.result;
-                                    if (!currentSubject) {
-                                        updateDb.close();
-                                        reject(new Error(`Subject "${subjectname}" not found`));
-                                        return;
-                                    }
-                                    currentSubject.units = currentSubject.units.filter(
-                                        (item) => item.number !== number
-                                    );
-                                    updateStore.put(currentSubject);
-                                };
-                                subjectReq.onerror = () => reject(subjectReq.error);
-                                updateTx.oncomplete = () => {
-                                    updateDb.close();
-                                    resolve(true);
-                                };
-                                updateTx.onabort = () => {
-                                    updateDb.close();
-                                    reject(updateTx.error);
-                                };
-                            };
-                        } catch (error) {
-                            reject(error);
-                        }
+                    const unitValues = typeof unit === "string"
+                        ? [unit]
+                        : [unit.title, unit.name, unit.number];
+                    const unitKeys = new Set(unitValues
+                        .filter((value) => value != null && value !== "")
+                        .map(String))
+                    const filesRequest = fileStore.getAll();
+                    filesRequest.onsuccess = () => {
+                        filesRequest.result
+                            .filter((file) => {
+                                const fileUnit = file.unit ?? file.path?.split("/").pop()
+                                return (
+                                    String(file.subject ?? "") === String(subject.name)
+                                    && String(file.semester ?? "") === String(subject.semester ?? "")
+                                    && unitKeys.has(String(fileUnit ?? ""))
+                                )
+                            })
+                            .forEach((file) => fileStore.delete(file.id));
+                        subjectStore.put({
+                            ...subject,
+                            units: units.filter((_unit, index) => index !== unitIndex),
+                        });
+                        deleted = true;
                     };
                 };
 
-                res.onerror = () => reject(res.error);
-                tx.onabort = () => {
+                subjectRequest.onerror = () => reject(subjectRequest.error || new Error("Unable to find subject"));
+                tx.oncomplete = () => {
                     db.close();
-                    reject(tx.error);
+                    if (deleted) resolve(true);
+                    else reject(missingError || new Error("Unable to delete unit"));
+                };
+                tx.onerror = () => {
+                    const error = tx.error || new Error("Unable to delete unit and its local files");
+                    db.close();
+                    reject(error);
+                };
+                tx.onabort = () => {
+                    const error = tx.error || new Error("Unit deletion was aborted");
+                    db.close();
+                    reject(error);
                 };
             };
         });
