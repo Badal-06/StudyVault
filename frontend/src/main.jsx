@@ -19,6 +19,7 @@ import DOCXPage from './pages/DOCXPage.jsx'
 import PPTXPage from './pages/PPTXPage.jsx'
 import ImagePage from './pages/ImagePage.jsx'
 import { PrivacyPolicy, TermsOfService } from './pages/LegalPages.jsx'
+import { GoogleOAuthAppProvider } from './components/GoogleLogin.jsx'
 
 const router = createBrowserRouter([
    { path: '/privacy', element: <PrivacyPolicy /> },
@@ -46,6 +47,8 @@ const router = createBrowserRouter([
 
 createRoot(document.getElementById('root')).render(
   <Provider store={store}>
-    <RouterProvider router={router} />
+    <GoogleOAuthAppProvider>
+      <RouterProvider router={router} />
+    </GoogleOAuthAppProvider>
   </Provider>,
 )

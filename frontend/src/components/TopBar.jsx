@@ -1,8 +1,7 @@
-import Login from "../pages/Login"
 import { useSelector } from "react-redux";
-import { useEffect, useState } from "react";
-import GoogleDriveService from "../services/googleDrive";
+import { useState } from "react";
 import {syncFilesWithGoogleDrive} from "../config/sync"
+import { GoogleLoginButton } from "./GoogleLogin";
 const TopBar = ({ islogged, user }) => {
   const [syncStatus, setSyncStatus] = useState(false);
 
@@ -63,7 +62,7 @@ const TopBar = ({ islogged, user }) => {
             <div className="avatar-name">{user.name}</div>
             {/* <div className="avatar-role">{user.role}</div> */}
           </div>  </div>
-        ) : (<Login />)
+        ) : (<GoogleLoginButton />)
       }
 
     </div>
